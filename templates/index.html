@@ -1,0 +1,2600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LECTURA - AI PPT Generator</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+    :root {
+        --primary: #111827;
+        --secondary: #4b5563;
+        --accent: #3b82f6;
+        --bg: #f3f4f6;
+        --border: #e5e7eb;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    
+    body, html {
+        font-family: 'Inter', sans-serif;
+        background-color: var(--bg);
+        color: var(--primary);
+        line-height: 1.6;
+        height: 100%;
+        overflow-x: hidden;
+    }
+
+    .container {
+        max-width: 100%;
+        margin: 0;
+        padding:0px 12px 24px;
+        transition: max-width 0.2s;
+        width: 100%;
+        min-height: calc(100vh - 64px);
+    }
+
+    #appContainer {
+        min-height: calc(100vh - 64px);
+        height: auto;
+        overflow-y: auto;
+        overflow-x: hidden;
+    }
+
+    .header {
+        text-align: center;
+        margin-bottom: 26px;
+        position: relative;
+    }
+
+    .header h1 {
+        font-size: 2.25rem;
+        font-weight: 600;
+        letter-spacing: 0;
+        margin-bottom: 6px;
+    }
+
+    .header p {
+        color: var(--secondary);
+        font-size: 1.1rem;
+        font-weight: 300;
+    }
+
+    .history-btn {
+        position: absolute;
+        top: 0;
+        right: 0;
+        background: white;
+        border: 1px solid var(--border);
+        padding: 8px 15px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-weight: 500;
+        transition: all 0.2s;
+    }
+    .history-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    .card {
+        background: white;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 20px;
+        box-shadow: 0 8px 18px rgba(15, 23, 42, 0.06);
+        width: 100%;
+        margin: 0;
+    }
+
+    /* UPLOAD ZONE */
+    .upload-zone {
+        border: 2px dashed var(--border);
+        border-radius: 8px;
+        padding: 30px 20px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        margin-bottom: 20px;
+        background: #fafafa;
+    }
+
+    .upload-zone:hover, .upload-zone.dragover {
+        border-color: var(--accent);
+        background: #eff6ff;
+    }
+
+    .upload-zone i {
+        font-size: 2rem;
+        color: var(--secondary);
+        margin-bottom: 15px;
+    }
+
+    .file-name-display {
+        margin-top: 15px;
+        font-weight: 500;
+        color: var(--accent);
+        display: none;
+    }
+
+    .options {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 15px;
+        margin-bottom: 24px;
+    }
+
+    .option-group {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .option-group label {
+        font-size: 0.85rem;
+        font-weight: 500;
+        color: var(--secondary);
+        margin-bottom: 6px;
+    }
+
+    .option-group input, .option-group select {
+        padding: 10px;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        font-family: inherit;
+        font-size: 0.95rem;
+        outline: none;
+    }
+
+    .option-group input:focus, .option-group select:focus {
+        border-color: var(--accent);
+    }
+
+    .btn {
+        width: 100%;
+        padding: 14px;
+        background: var(--primary);
+        color: white;
+        border: none;
+        border-radius: 6px;
+        font-size: 1rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background 0.2s;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 10px;
+    }
+    .btn:hover { background: var(--accent); }
+
+    /* PPT REVEAL LOADER */
+    .ppt-loader-container {
+        display: none;
+        position: fixed;
+        top: 0; left: 0;
+        width: 100vw; height: 100vh;
+        background: rgba(255, 255, 255, 0.98);
+        z-index: 9999;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        animation: fadeIn 0.3s ease;
+    }
+    .ppt-loader-container.reveal-out {
+        animation: revealOut 0.8s forwards cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes revealOut {
+        0% { opacity: 1; transform: scale(1); }
+        50% { opacity: 1; transform: scale(1.1); }
+        100% { opacity: 0; transform: scale(3); visibility: hidden; }
+    }
+    .ppt-loader-slide {
+        width: 340px;
+        height: 192px;
+        background: #fff;
+        border: 1px solid rgba(17, 24, 39, 0.12);
+        border-radius: 8px;
+        box-shadow: 0 24px 60px rgba(15, 23, 42, 0.18);
+        padding: 0;
+        display: block;
+        position: relative;
+        overflow: hidden;
+        animation: coverReveal 2.8s infinite cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .ppt-loader-slide::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -45%;
+        width: 38%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+        animation: shimmer 1.8s infinite;
+    }
+    .ppt-cover-photo {
+        position: absolute;
+        inset: 0;
+        background:
+            linear-gradient(135deg, rgba(59, 130, 246, 0.18), transparent 38%),
+            linear-gradient(160deg, #f8fafc 0%, #eef2ff 48%, #fdf2f8 100%);
+    }
+    .ppt-cover-band {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 54px;
+        background: #111827;
+    }
+    .ppt-cover-title {
+        position: absolute;
+        left: 28px;
+        top: 28px;
+        width: 130px;
+        height: 14px;
+        background: #111827;
+        border-radius: 2px;
+    }
+    .ppt-cover-subtitle {
+        position: absolute;
+        left: 28px;
+        top: 52px;
+        width: 92px;
+        height: 7px;
+        background: rgba(17, 24, 39, 0.32);
+        border-radius: 2px;
+    }
+    .ppt-cover-panel {
+        position: absolute;
+        right: 28px;
+        top: 26px;
+        width: 108px;
+        height: 78px;
+        background: rgba(255, 255, 255, 0.78);
+        border: 1px solid rgba(17, 24, 39, 0.08);
+        border-radius: 6px;
+        box-shadow: 0 12px 24px rgba(17, 24, 39, 0.1);
+    }
+    .ppt-cover-panel span {
+        position: absolute;
+        bottom: 12px;
+        width: 12px;
+        background: var(--accent);
+        border-radius: 2px 2px 0 0;
+    }
+    .ppt-cover-panel span:nth-child(1) { left: 18px; height: 22px; }
+    .ppt-cover-panel span:nth-child(2) { left: 42px; height: 38px; background: #10b981; }
+    .ppt-cover-panel span:nth-child(3) { left: 66px; height: 52px; background: #f59e0b; }
+    .ppt-cover-thumbs {
+        position: absolute;
+        left: 28px;
+        right: 28px;
+        bottom: 17px;
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 8px;
+    }
+    .ppt-cover-thumbs span {
+        height: 20px;
+        border-radius: 3px;
+        background: rgba(255, 255, 255, 0.88);
+    }
+    .ppt-loader-title {
+        height: 8px;
+        width: 70%;
+        background: var(--accent);
+        border-radius: 4px;
+    }
+    .ppt-loader-line {
+        height: 4px;
+        background: var(--border);
+        border-radius: 2px;
+    }
+    .ppt-loader-text {
+        margin-top: 25px;
+        font-weight: 600;
+        color: var(--primary);
+        font-size: 1.05rem;
+    }
+    .ppt-loader-subtext {
+        font-size: 0.85rem;
+        color: var(--secondary);
+        margin-top: 5px;
+    }
+    
+    @keyframes coverReveal {
+        0% { transform: translateY(10px) scale(0.98); opacity: 0.72; }
+        35% { transform: translateY(0) scale(1); opacity: 1; }
+        70% { transform: translateY(0) scale(1); opacity: 1; }
+        100% { transform: translateY(-4px) scale(1.02); opacity: 0.82; }
+    }
+    @keyframes shimmer {
+        100% { left: 200%; }
+    }
+
+    /* PREVIEW SECTION APP LAYOUT */
+    #previewApp {
+        display: none;
+        flex-direction: column;
+        height: 100vh;
+        width: 100vw;
+        background: white;
+        position: fixed;
+        top: 0;
+        left: 0;
+        z-index: 50;
+        overflow: hidden;
+    }
+
+    .btn-download {
+        background: var(--accent);
+        width: auto;
+        padding: 8px 16px;
+        text-decoration: none;
+        color: white;
+        font-size: 0.9rem;
+    }
+    .btn-download:hover { background: #2563eb; }
+    
+    .btn-outline {
+        background: transparent;
+        border: 1px solid rgba(255,255,255,0.3);
+        color: white;
+        width: auto;
+        padding: 8px 16px;
+        font-size: 0.9rem;
+    }
+    .btn-outline:hover { background: rgba(255,255,255,0.1); }
+
+    /* FORMATTING RIBBON */
+    .formatting-ribbon {
+        background: #fdfdfd;
+        border-bottom: 1px solid var(--border);
+        padding: 8px 20px;
+        display: flex;
+        gap: 5px;
+        align-items: center;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+        flex: 0 0 auto;
+        position: sticky;
+        top: 0;
+        z-index: 2;
+    }
+    
+    .format-btn {
+        background: transparent;
+        border: 1px solid transparent;
+        cursor: pointer;
+        font-size: 1rem;
+        color: var(--secondary);
+        width: 32px;
+        height: 32px;
+        border-radius: 4px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        transition: all 0.1s;
+    }
+    .format-btn:hover, .format-btn.active {
+        background: #eef2ff;
+        color: var(--accent);
+        border-color: #c7d2fe;
+    }
+    
+    .format-select {
+        padding: 5px;
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        font-family: inherit;
+        font-size: 0.9rem;
+        outline: none;
+        background: white;
+        color: var(--primary);
+    }
+
+    .app-body {
+        display: flex;
+        flex: 1 1 auto;
+        min-height: 0;
+        background: var(--bg);
+        overflow: hidden;
+    }
+
+    .sidebar {
+        width: 260px;
+        min-width: 260px;
+        background: #fff;
+        border-right: 1px solid var(--border);
+        padding: 15px;
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+        flex: 0 0 260px;
+        height: 100%;
+        max-height: 100%;
+        overflow-y: auto;
+        overflow-x: hidden;
+        position: relative;
+        z-index: 1;
+    }
+
+    .slide-thumbnail {
+        width: 100%;
+        background: #fff;
+        border: 2px solid var(--border);
+        border-radius: 4px;
+        cursor: pointer;
+        position: relative;
+        overflow: hidden;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        transition: all 0.2s;
+        flex: 0 0 auto;
+    }
+    .slide-thumbnail.active { border-color: var(--accent); border-width: 3px; transform: scale(1.03); }
+    
+    .slide-scale-wrapper {
+        width: 900px;
+        height: 506.25px;
+        transform-origin: top left;
+        pointer-events: none;
+    }
+
+    .main-editor-area {
+        flex: 1 1 auto;
+        display: flex;
+        justify-content: center;
+        align-items: flex-start;
+        padding: 12px 20px 20px;
+        overflow: auto;
+        min-height: 0;
+        min-width: 0;
+        height: 100%;
+        max-height: 100%;
+        position: relative;
+        z-index: 0;
+    }
+
+    /* 16:9 SLIDE CANVAS */
+    .slide-canvas {
+        width: 900px;
+        height: 506.25px;
+        background: #fff;
+        box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        font-family: 'Times New Roman', serif;
+        position: relative;
+        overflow: hidden;
+        flex-shrink: 0;
+        max-width: none;
+        transform-origin: center center;
+        margin-top: 0;
+    }
+
+    /* EDITABLE SHAPES */
+    .slide-shape {
+        position: absolute;
+        cursor: move;
+        border: 2px solid transparent;
+        padding: 15px;
+        box-sizing: border-box;
+        border-radius: 4px;
+    }
+    .slide-shape:hover { border: 2px dashed var(--accent); }
+    .slide-shape.selected { border: 2px solid var(--accent); }
+    
+    .slide-shape[data-type="image"] {
+        padding: 0;
+    }
+
+    .slide-shape h2 {
+        font-size: 1.85rem;
+        font-weight: bold;
+        line-height: 1.15;
+        margin: 0;
+        outline: none;
+        width: 100%;
+        height: 100%;
+        cursor: text;
+    }
+
+    .slide-shape .content-box {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        outline: none;
+        cursor: text;
+    }
+
+    .slide-shape ul {
+        margin: 0 0 0 24px;
+        padding: 0;
+        font-size: 1.08rem;
+        line-height: 1.28;
+    }
+    .slide-shape li { margin-bottom: 7px; }
+
+    .slide-shape img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        pointer-events: none;
+    }
+
+    /* RESIZE HANDLES */
+    .resize-handle {
+        position: absolute;
+        width: 10px;
+        height: 10px;
+        background: white;
+        border: 1px solid var(--accent);
+        z-index: 10;
+        display: none;
+    }
+    .slide-shape.selected .resize-handle { display: block; }
+
+    .rh-nw { top: -5px; left: -5px; cursor: nw-resize; }
+    .rh-ne { top: -5px; right: -5px; cursor: ne-resize; }
+    .rh-sw { bottom: -5px; left: -5px; cursor: sw-resize; }
+    .rh-se { bottom: -5px; right: -5px; cursor: se-resize; }
+    .rh-n { top: -5px; left: 50%; transform: translateX(-50%); cursor: n-resize; }
+    .rh-s { bottom: -5px; left: 50%; transform: translateX(-50%); cursor: s-resize; }
+    .rh-w { top: 50%; left: -5px; transform: translateY(-50%); cursor: w-resize; }
+    .rh-e { top: 50%; right: -5px; transform: translateY(-50%); cursor: e-resize; }
+
+    /* HISTORY MODAL */
+    .modal {
+        display: none; 
+        position: fixed; z-index: 1000; left: 0; top: 0;
+        width: 100%; height: 100%; overflow: auto;
+        background-color: rgba(0,0,0,0.5);
+    }
+    .modal-content {
+        background-color: #fff; margin: 10% auto; padding: 30px;
+        border-radius: 12px; width: 88%; max-width: 980px;
+    }
+    .close-btn { color: #aaa; float: right; font-size: 28px; font-weight: bold; cursor: pointer; }
+    .close-btn:hover { color: #000; }
+
+    /* MODERN UPGRADED LANDING PAGE UI */
+    .section-title {
+        font-size: 0.95rem;
+        font-weight: 600;
+        margin: 12px 0 4px 0;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--primary);
+    }
+    
+    .section-title i {
+        color: var(--accent);
+    }
+
+    .section-helper {
+        color: var(--secondary);
+        font-size: 0.74rem;
+        margin-bottom: 8px;
+    }
+    
+    .template-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+        gap: 8px;
+        margin-bottom: 0;
+    }
+    
+    .template-card {
+        background: white;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 8px;
+        cursor: pointer;
+        transition: border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+        position: relative;
+        overflow: hidden;
+        min-height: 156px;
+    }
+    
+    .template-card:hover {
+        border-color: var(--accent);
+        box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+    }
+    
+    .template-card.selected {
+        border-color: var(--accent);
+        background: #fafcff;
+        box-shadow: 0 0 0 1px var(--accent);
+    }
+    
+    .template-card.selected::after {
+        content: "\f058";
+        font-family: "Font Awesome 6 Free";
+        font-weight: 900;
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        color: var(--accent);
+        font-size: 0.9rem;
+    }
+
+    .template-preview {
+        height: 64px;
+        border-radius: 4px;
+        border: 1px solid rgba(17, 24, 39, 0.08);
+        padding: 8px;
+        margin-bottom: 8px;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .template-preview-title {
+        width: 48%;
+        height: 6px;
+        border-radius: 2px;
+        margin-bottom: 6px;
+    }
+
+    .template-preview-line {
+        width: 66%;
+        height: 4px;
+        border-radius: 2px;
+        margin-bottom: 4px;
+        opacity: 0.75;
+    }
+
+    .template-preview-line.short { width: 46%; }
+
+    .template-preview-visual {
+        position: absolute;
+        right: 10px;
+        bottom: 8px;
+        width: 30px;
+        height: 22px;
+        border-radius: 4px;
+        opacity: 0.95;
+    }
+
+    .template-meta {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 6px;
+        margin-bottom: 6px;
+    }
+
+    .template-type {
+        color: var(--secondary);
+        font-size: 0.64rem;
+        font-weight: 600;
+        letter-spacing: 0;
+        text-transform: uppercase;
+        white-space: nowrap;
+        margin-top: 2px;
+    }
+    
+    .template-card-title {
+        font-weight: 600;
+        font-size: 0.86rem;
+        margin-bottom: 3px;
+        color: var(--primary);
+    }
+    
+    .template-card-info {
+        font-size: 0.68rem;
+        color: var(--secondary);
+        line-height: 1.2;
+    }
+    
+    .template-palette {
+        display: flex;
+        gap: 5px;
+        align-items: center;
+        background: #fafafa;
+        padding: 5px 7px;
+        border-radius: 4px;
+        border: 1px solid #f3f4f6;
+    }
+    
+    .color-swatch {
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        border: 1px solid rgba(0,0,0,0.1);
+    }
+
+    .template-font {
+        font-size: 0.64rem;
+        color: #6b7280;
+        margin-left: auto;
+    }
+
+    .slide-presets {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+        gap: 12px;
+        margin-bottom: 15px;
+    }
+    
+    .slide-preset-card {
+        background: white;
+        border: 2px solid var(--border);
+        border-radius: 8px;
+        padding: 12px 10px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+    }
+    
+    .slide-preset-card:hover {
+        border-color: var(--accent);
+        background: #fafafa;
+    }
+    
+    .slide-preset-card.selected {
+        border-color: var(--accent);
+        background: #f0f6ff;
+        box-shadow: 0 4px 10px rgba(59, 130, 246, 0.08);
+    }
+    
+    .slide-preset-count {
+        font-size: 1.3rem;
+        font-weight: 700;
+        color: var(--primary);
+        display: block;
+        margin-bottom: 2px;
+    }
+    .slide-preset-card.selected .slide-preset-count {
+        color: var(--accent);
+    }
+    
+    .slide-preset-label {
+        font-size: 0.75rem;
+        color: var(--secondary);
+    }
+    .slide-preset-card.selected .slide-preset-label {
+        color: var(--accent);
+        font-weight: 500;
+    }
+
+    .custom-slider-container {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        background: #f9fafb;
+        padding: 12px 20px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        margin-top: 10px;
+        animation: fadeIn 0.2s ease-out;
+    }
+
+    @keyframes fadeIn {
+        from { opacity: 0; }
+        to { opacity: 1; }
+    }
+    
+    .custom-slider-container input[type="range"] {
+        flex-grow: 1;
+        accent-color: var(--accent);
+        cursor: pointer;
+        height: 6px;
+        border-radius: 3px;
+        background: #e5e7eb;
+    }
+    
+    .slider-value-display {
+        font-size: 0.95rem;
+        font-weight: 700;
+        color: var(--accent);
+        min-width: 80px;
+        text-align: right;
+    }
+
+    /* UPLOAD COMPONENT STYLES */
+    .file-preview-card {
+        background: white;
+        border: 2px solid #10b981;
+        border-radius: 10px;
+        padding: 16px 20px;
+        display: none;
+        align-items: center;
+        justify-content: space-between;
+        box-shadow: 0 4px 12px rgba(16, 185, 129, 0.05);
+        margin-bottom: 24px;
+        animation: slideIn 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    
+    @keyframes slideIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .file-preview-left {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+    }
+    
+    .file-preview-icon {
+        font-size: 2.2rem;
+        color: #ef4444;
+    }
+    
+    .file-preview-details {
+        display: flex;
+        flex-direction: column;
+    }
+    
+    .file-preview-name {
+        font-weight: 600;
+        font-size: 0.95rem;
+        color: var(--primary);
+        word-break: break-all;
+        max-width: 450px;
+    }
+    
+    .file-preview-meta {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-top: 4px;
+    }
+    
+    .file-preview-size {
+        font-size: 0.75rem;
+        color: var(--secondary);
+    }
+    
+    .file-preview-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        background: #e6fcf5;
+        color: #059669;
+        padding: 3px 8px;
+        border-radius: 12px;
+        font-size: 0.7rem;
+        font-weight: 600;
+    }
+    
+    .pulse-dot {
+        width: 6px;
+        height: 6px;
+        background-color: #10b981;
+        border-radius: 50%;
+        animation: pulse 1.5s infinite;
+    }
+    
+    @keyframes pulse {
+        0% { transform: scale(0.9); opacity: 0.6; }
+        50% { transform: scale(1.3); opacity: 1; }
+        100% { transform: scale(0.9); opacity: 0.6; }
+    }
+    
+    .btn-remove-file {
+        background: #fef2f2;
+        color: #ef4444;
+        border: 1px solid #fee2e2;
+        padding: 8px 14px;
+        border-radius: 6px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    
+    .btn-remove-file:hover {
+        background: #fee2e2;
+        border-color: #fca5a5;
+    }
+
+    .form-options-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 15px;
+        margin-bottom: 25px;
+    }
+
+    .mode-card {
+        flex: 1;
+        background: white;
+        border: 2px solid var(--border);
+        border-radius: 8px;
+        padding: 15px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.2s;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        color: var(--secondary);
+    }
+    .mode-card i {
+        font-size: 1.5rem;
+    }
+    .mode-card:hover {
+        border-color: var(--accent);
+        background: #fafafa;
+    }
+    .mode-card.selected {
+        border-color: var(--accent);
+        background: #eff6ff;
+        color: var(--accent);
+        box-shadow: 0 4px 10px rgba(59, 130, 246, 0.08);
+    }
+
+    #historyList {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 10px;
+        margin-top: 12px;
+        max-height: 72vh;
+        overflow-y: auto;
+        padding: 4px 4px 4px 4px;
+    }
+    .history-item {
+        display: flex;
+        flex-direction: column;
+        padding: 10px;
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        transition: all 0.2s;
+        cursor: pointer;
+        min-height: 245px;
+    }
+    .history-item:hover {
+        border-color: var(--accent);
+        box-shadow: 0 12px 24px rgba(15, 23, 42, 0.1);
+        transform: translateY(-1px);
+    }
+    .history-cover {
+        aspect-ratio: 16 / 9;
+        border-radius: 6px;
+        border: 1px solid rgba(17, 24, 39, 0.08);
+        padding: 14px;
+        position: relative;
+        overflow: hidden;
+        margin-bottom: 12px;
+    }
+    .history-cover-title {
+        width: 62%;
+        min-height: 24px;
+        font-size: 0.78rem;
+        font-weight: 700;
+        line-height: 1.2;
+        overflow: hidden;
+    }
+    .history-cover-line {
+        width: 46%;
+        height: 5px;
+        border-radius: 2px;
+        margin-top: 12px;
+        opacity: 0.55;
+    }
+    .history-cover-line.short {
+        width: 34%;
+        margin-top: 7px;
+    }
+    .history-cover-visual {
+        position: absolute;
+        right: 14px;
+        bottom: 14px;
+        width: 46px;
+        height: 34px;
+        border-radius: 4px;
+        opacity: 0.95;
+    }
+    .history-item-details {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        flex: 1;
+    }
+    .history-item-title {
+        font-weight: 600;
+        color: var(--primary);
+        font-size: 0.92rem;
+        line-height: 1.25;
+        word-break: break-word;
+    }
+    .history-item-meta {
+        font-size: 0.73rem;
+        color: var(--secondary);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+    .history-item-meta span {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+    }
+    .history-btn-load {
+        background: var(--accent);
+        color: white;
+        border: none;
+        padding: 8px 12px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-weight: 500;
+        font-size: 0.82rem;
+        transition: background 0.2s;
+        margin-top: 12px;
+        width: 100%;
+    }
+    .history-btn-load:hover {
+        background: #2563eb;
+    }
+
+    #historyPage {
+        display: none;
+        height: calc(100vh - 64px);
+        overflow: hidden;
+        padding-top: 0;
+    }
+
+    #historyPage > .card {
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+    }
+
+    .history-page-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 18px;
+    }
+
+    .history-page-header h2 {
+        font-size: 1.5rem;
+        line-height: 1.2;
+    }
+
+    .history-page-scroll {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        padding-right: 6px;
+    }
+
+    @media (max-width: 720px) {
+        .container {
+            padding: 20px 12px 36px;
+        }
+
+        .header {
+            text-align: left;
+            padding-right: 110px;
+        }
+
+        .header h1 {
+            font-size: 1.9rem;
+        }
+
+        .history-btn {
+            top: 4px;
+            right: 0;
+        }
+
+        .card {
+            padding: 18px;
+        }
+
+        .template-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .template-card {
+            min-height: 190px;
+        }
+
+        .form-options-row {
+            grid-template-columns: 1fr;
+        }
+
+        .history-page-header {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+    }
+
+    /* TOP NAVBAR */
+    .top-nav {
+        position: relative;
+        height: 64px;
+        background: white;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 20px;
+        z-index: 1100;
+        gap: 12px;
+    }
+    .top-nav .nav-left { display:flex; align-items:center; gap:12px; }
+    .top-nav .nav-brand { font-weight:700; color:var(--primary); font-size:1.05rem; margin:0; }
+    .top-nav .nav-center { display:flex; gap:8px; align-items:center; }
+    .nav-link { background: transparent; border: none; padding:8px 12px; border-radius:6px; cursor:pointer; color:var(--secondary); font-weight:600; }
+    .nav-link.active { background: var(--bg); color:var(--primary); box-shadow: 0 4px 12px rgba(0,0,0,0.04); }
+    .top-nav .nav-right { display:flex; gap:8px; align-items:center; }
+    .top-nav .nav-right .btn { padding:8px 12px; height:auto; }
+
+    @media (max-width:720px) {
+        .top-nav { padding: 0 12px; }
+        .nav-center { gap:6px; }
+        .nav-link { padding:6px 8px; font-size:0.9rem }
+    }
+
+    /* MAIN GRID WITH RIGHT SIDEBAR */
+    .main-grid {
+        display: flex;
+        /* gap: 18px; */
+        align-items: flex-start;
+        min-height: calc(100vh - 64px);
+        height: auto;
+        overflow-y: auto;
+        overflow-x: hidden;
+    }
+    .right-sidebar {
+        position: sticky;
+        top: 24px;
+        align-self: flex-start;
+        height: calc(100vh - 48px);
+        overflow-y: auto;
+        overflow-x: hidden;
+        flex: 0 0 320px;
+        display: flex;
+        flex-direction: column;
+    }
+    .right-sidebar .card {
+        height: 100%;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+    .theme-scroll {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        overflow-x: hidden;
+        padding-right: 2px;
+    }
+    @media (max-width:1000px) {
+        .main-grid { flex-direction: column; height: auto; min-height: 0; overflow: visible; }
+        .right-sidebar { position: relative; width: 100%; top: auto; height: auto; max-height: none; overflow: visible; flex: 1 1 auto; display: block; }
+        .right-sidebar .card { height: auto; display: block; }
+        .theme-scroll { overflow: visible; }
+    }
+</style>
+</head>
+<body>
+
+<nav class="top-nav" role="navigation" aria-label="Main navigation">
+    <div class="nav-left">
+        <div class="nav-brand">LECTURA</div>
+    </div>
+    <div class="nav-center">
+        <button class="nav-link active" id="nav-home-btn" onclick="showHome();">Generator</button>
+        <button class="nav-link" id="nav-history-btn" onclick="openHistory();">History</button>
+    </div>
+    <div class="nav-right">
+        <button class="btn" onclick="document.getElementById('fileInput').click()"><i class="fas fa-upload"></i> Upload</button>
+    </div>
+</nav>
+
+<div class="container" id="appContainer">
+
+    <div class="main-grid">
+        <div class="card" id="formCard">
+            <form id="uploadForm">
+            <!-- 1. DRAG AND DROP ZONE -->
+            <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
+                <i class="fas fa-file-pdf" style="font-size: 2.5rem; color: var(--accent); margin-bottom: 12px;"></i>
+                <p style="font-weight: 600; font-size: 1.05rem;">Click to browse or drag & drop</p>
+                <p style="font-size: 0.8rem; color: var(--secondary); margin-top: 4px;">PDF documents up to 50MB</p>
+                <input type="file" id="fileInput" name="pdf" accept=".pdf" style="display:none;" required>
+            </div>
+
+            <!-- 2. FILE PREVIEW CARD -->
+            <div class="file-preview-card" id="filePreviewCard">
+                <div class="file-preview-left">
+                    <i class="far fa-file-pdf file-preview-icon"></i>
+                    <div class="file-preview-details">
+                        <span class="file-preview-name" id="previewFileName">document.pdf</span>
+                        <div class="file-preview-meta">
+                            <span class="file-preview-size" id="previewFileSize">1.2 MB</span>
+                            <div class="file-preview-status">
+                                <span class="pulse-dot"></span>
+                                Ready to process
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <button type="button" class="btn-remove-file" id="btnRemoveFile" onclick="removeSelectedFile()"><i class="fas fa-trash-alt"></i> Change File</button>
+            </div>
+
+            <!-- 3. TEMPLATE SELECTION -->
+            <div style="margin-bottom:8px; color:var(--secondary); font-size:0.95rem;">Themes available in the right sidebar — pick one to preview.</div>
+
+            <!-- HIDDEN ORIGINAL SELECT FOR BACKWARD COMPATIBILITY -->
+            <select name="template" id="templateSelect" style="display:none;">
+                <option value="sunset" selected>Sunset Minimalist</option>
+                <option value="ocean">Ocean Breeze</option>
+                <option value="midnight">Midnight Premium</option>
+                <option value="forest">Forest Moss</option>
+                <option value="lavender">Royal Lavender</option>
+                <option value="blue">Classic Blue</option>
+                <option value="green">Classic Green</option>
+                <option value="dark">Classic Dark</option>
+                <option value="pink">Classic Pink</option>
+            </select>
+
+            <!-- 4. SLIDES NUMBER SELECTION -->
+            <div class="section-title" id="pptSectionTitle">
+                <i class="fas fa-images"></i> Select Number of Slides
+            </div>
+            
+            <div class="slide-presets" id="pptSlidePresets">
+                <div class="slide-preset-card" id="preset5" onclick="selectSlidePreset(5)">
+                    <span class="slide-preset-count">5</span>
+                    <span class="slide-preset-label">Quick / Brief</span>
+                </div>
+                <div class="slide-preset-card selected" id="preset10" onclick="selectSlidePreset(10)">
+                    <span class="slide-preset-count">10</span>
+                    <span class="slide-preset-label">Standard</span>
+                </div>
+                <div class="slide-preset-card" id="preset15" onclick="selectSlidePreset(15)">
+                    <span class="slide-preset-count">15</span>
+                    <span class="slide-preset-label">Detailed</span>
+                </div>
+                <div class="slide-preset-card" id="preset20" onclick="selectSlidePreset(20)">
+                    <span class="slide-preset-count">20</span>
+                    <span class="slide-preset-label">Comprehensive</span>
+                </div>
+                <div class="slide-preset-card" id="presetCustom" onclick="selectSlidePreset('custom')">
+                    <span class="slide-preset-count"><i class="fas fa-sliders-h"></i></span>
+                    <span class="slide-preset-label">Custom Count</span>
+                </div>
+            </div>
+
+            <!-- HIDDEN / CONTROLLED RANGE SLIDER FOR CUSTOM SLIDES -->
+            <input type="hidden" name="slides" id="slidesInput" value="10">
+            
+            <div class="custom-slider-container" id="customSliderContainer" style="display: none;">
+                <input type="range" id="customSlidesRange" min="3" max="30" value="10" oninput="updateCustomSlides(this.value)">
+                <span class="slider-value-display" id="customSlidesVal">10 Slides</span>
+            </div>
+
+            <!-- 5. GENERATION MODE -->
+            <div class="section-title">
+                <i class="fas fa-cogs"></i> What to Generate?
+            </div>
+            
+            <div style="display: flex; gap: 15px; margin-bottom: 25px;">
+                <label class="mode-card selected" onclick="selectMode('both')" id="mode-both">
+                    <input type="radio" name="generation_mode" value="both" checked style="display:none;">
+                    <i class="fas fa-layer-group"></i>
+                    <span>PPT & Quiz</span>
+                </label>
+                <label class="mode-card" onclick="selectMode('ppt')" id="mode-ppt">
+                    <input type="radio" name="generation_mode" value="ppt" style="display:none;">
+                    <i class="fas fa-file-powerpoint"></i>
+                    <span>PPT Only</span>
+                </label>
+                <label class="mode-card" onclick="selectMode('quiz')" id="mode-quiz">
+                    <input type="radio" name="generation_mode" value="quiz" style="display:none;">
+                    <i class="fas fa-question-circle"></i>
+                    <span>Quiz Only</span>
+                </label>
+            </div>
+
+            <!-- 6. QUIZ AND DIFFICULTY OPTIONS ROW -->
+            <div class="section-title" id="quizSectionTitle">
+                <i class="fas fa-sliders-h"></i> Additional Settings
+            </div>
+            
+            <div class="form-options-row" id="quizOptionsRow" style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; margin-bottom: 25px;">
+                <div class="option-group">
+                    <label><i class="fas fa-question-circle"></i> Quiz Questions</label>
+                    <select id="questionsPreset" onchange="updateQuestionCount(this.value)">
+                        <option value="3">3 Questions</option>
+                        <option value="5" selected>5 Questions</option>
+                        <option value="8">8 Questions</option>
+                        <option value="10">10 Questions</option>
+                        <option value="15">15 Questions</option>
+                        <option value="20">20 Questions</option>
+                        <option value="custom">Custom</option>
+                    </select>
+                    <input type="number" name="questions" id="questionsInput" value="5" min="1" max="50" style="display:none; margin-top:8px;">
+                </div>
+                <div class="option-group">
+                    <label><i class="fas fa-graduation-cap"></i> Difficulty Level</label>
+                    <select name="difficulty">
+                        <option>Easy</option>
+                        <option selected>Medium</option>
+                        <option>Hard</option>
+                    </select>
+                </div>
+                <div class="option-group">
+                    <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-weight: 500; font-size: 0.9rem; color: #1E293B; margin-bottom:10px;">
+                        <input type="checkbox" name="assignments" id="includeAssignmentCheckbox" value="true" style="width:18px;height:18px;accent-color:#0F766E;" checked onchange="toggleAssignmentInputs(this.checked)"> Include Assignment
+                    </label>
+                    <div id="assignmentInputsWrapper">
+                        <label><i class="fas fa-clipboard-list"></i> Assignment Questions</label>
+                        <select id="assignmentQuestionsPreset" onchange="updateAssignmentCount(this.value)">
+                            <option value="3" selected>3 Questions</option>
+                            <option value="5">5 Questions</option>
+                            <option value="8">8 Questions</option>
+                            <option value="10">10 Questions</option>
+                            <option value="15">15 Questions</option>
+                            <option value="20">20 Questions</option>
+                            <option value="custom">Custom</option>
+                        </select>
+                        <input type="number" name="assignment_questions" id="assignmentQuestionsInput" value="3" min="1" max="50" style="display:none; margin-top:8px;">
+                    </div>
+                </div>
+            </div>
+
+            <button type="submit" class="btn" id="submitBtn">Generate Presentation</button>
+            <div class="ppt-loader-container" id="loadingOverlay">
+                <div class="ppt-loader-slide">
+                    <div class="ppt-cover-photo">
+                        <div class="ppt-cover-title"></div>
+                        <div class="ppt-cover-subtitle"></div>
+                        <div class="ppt-cover-panel"><span></span><span></span><span></span></div>
+                        <div class="ppt-cover-band"></div>
+                        <div class="ppt-cover-thumbs"><span></span><span></span><span></span><span></span><span></span></div>
+                    </div>
+                </div>
+                <div class="ppt-loader-text" id="loadingText">Analyzing document structure...</div>
+                <div class="ppt-loader-subtext" id="loadingSubText">Extracting AI insights</div>
+            </div>
+        </form>
+    </div>
+    <aside class="right-sidebar" id="themeSidebar">
+        <div class="card" style="padding:12px;">
+            <div class="section-title"><i class="fas fa-palette"></i> Themes</div>
+            <p class="section-helper">Select a theme to apply to your presentation.</p>
+            <div class="theme-scroll">
+            <div class="template-grid" id="templateGrid">
+                <div class="template-card selected" data-template="sunset" onclick="selectTemplateCard('sunset')">
+                    <div class="template-preview" style="background:#FAF5F0;">
+                        <div class="template-preview-title" style="background:#C2410C;"></div>
+                        <div class="template-preview-line" style="background:#374151;"></div>
+                        <div class="template-preview-line short" style="background:#374151;"></div>
+                        <div class="template-preview-visual" style="background:#0F766E;"></div>
+                    </div>
+                    <div class="template-meta">
+                        <div>
+                            <div class="template-card-title">Sunset Minimalist</div>
+                            <div class="template-card-info">Warm, calm, reader-friendly slides</div>
+                        </div>
+                        <span class="template-type">Editorial</span>
+                    </div>
+                    <div class="template-palette">
+                        <span class="color-swatch" style="background-color: #FAF5F0;" title="Background"></span>
+                        <span class="color-swatch" style="background-color: #C2410C;" title="Title"></span>
+                        <span class="color-swatch" style="background-color: #374151;" title="Text"></span>
+                        <span class="template-font" style="font-family: Georgia;">Georgia</span>
+                    </div>
+                </div>
+
+                <div class="template-card" data-template="ocean" onclick="selectTemplateCard('ocean')">
+                    <div class="template-preview" style="background:#F0F4F8;">
+                        <div class="template-preview-title" style="background:#0369A1;"></div>
+                        <div class="template-preview-line" style="background:#1E293B;"></div>
+                        <div class="template-preview-line short" style="background:#1E293B;"></div>
+                        <div class="template-preview-visual" style="background:#0F766E;"></div>
+                    </div>
+                    <div class="template-meta">
+                        <div>
+                            <div class="template-card-title">Ocean Breeze</div>
+                            <div class="template-card-info">Crisp, polished academic deck</div>
+                        </div>
+                        <span class="template-type">Academic</span>
+                    </div>
+                    <div class="template-palette">
+                        <span class="color-swatch" style="background-color: #F0F4F8;" title="Background"></span>
+                        <span class="color-swatch" style="background-color: #0369A1;" title="Title"></span>
+                        <span class="color-swatch" style="background-color: #1E293B;" title="Text"></span>
+                        <span class="template-font">Calibri</span>
+                    </div>
+                </div>
+
+                <div class="template-card" data-template="midnight" onclick="selectTemplateCard('midnight')">
+                    <div class="template-preview" style="background:#0F172A;">
+                        <div class="template-preview-title" style="background:#F59E0B;"></div>
+                        <div class="template-preview-line" style="background:#CBD5E1;"></div>
+                        <div class="template-preview-line short" style="background:#CBD5E1;"></div>
+                        <div class="template-preview-visual" style="background:#38BDF8;"></div>
+                    </div>
+                    <div class="template-meta">
+                        <div>
+                            <div class="template-card-title">Midnight Premium</div>
+                            <div class="template-card-info">High contrast for demos and pitches</div>
+                        </div>
+                        <span class="template-type">Premium</span>
+                    </div>
+                    <div class="template-palette">
+                        <span class="color-swatch" style="background-color: #0F172A;" title="Background"></span>
+                        <span class="color-swatch" style="background-color: #F59E0B;" title="Title"></span>
+                        <span class="color-swatch" style="background-color: #CBD5E1;" title="Text"></span>
+                        <span class="template-font">Calibri</span>
+                    </div>
+                </div>
+
+                <div class="template-card" data-template="forest" onclick="selectTemplateCard('forest')">
+                    <div class="template-preview" style="background:#F4F6F0;">
+                        <div class="template-preview-title" style="background:#15803D;"></div>
+                        <div class="template-preview-line" style="background:#2C3539;"></div>
+                        <div class="template-preview-line short" style="background:#2C3539;"></div>
+                        <div class="template-preview-visual" style="background:#854D0E;"></div>
+                    </div>
+                    <div class="template-meta">
+                        <div>
+                            <div class="template-card-title">Forest Moss</div>
+                            <div class="template-card-info">Soft, grounded learning material</div>
+                        </div>
+                        <span class="template-type">Natural</span>
+                    </div>
+                    <div class="template-palette">
+                        <span class="color-swatch" style="background-color: #F4F6F0;" title="Background"></span>
+                        <span class="color-swatch" style="background-color: #15803D;" title="Title"></span>
+                        <span class="color-swatch" style="background-color: #2C3539;" title="Text"></span>
+                        <span class="template-font" style="font-family: Georgia;">Georgia</span>
+                    </div>
+                </div>
+
+                <div class="template-card" data-template="lavender" onclick="selectTemplateCard('lavender')">
+                    <div class="template-preview" style="background:#F8F6FC;">
+                        <div class="template-preview-title" style="background:#7C3AED;"></div>
+                        <div class="template-preview-line" style="background:#3B2A50;"></div>
+                        <div class="template-preview-line short" style="background:#3B2A50;"></div>
+                        <div class="template-preview-visual" style="background:#C026D3;"></div>
+                    </div>
+                    <div class="template-meta">
+                        <div>
+                            <div class="template-card-title">Royal Lavender</div>
+                            <div class="template-card-info">Creative tone for visual topics</div>
+                        </div>
+                        <span class="template-type">Creative</span>
+                    </div>
+                    <div class="template-palette">
+                        <span class="color-swatch" style="background-color: #F8F6FC;" title="Background"></span>
+                        <span class="color-swatch" style="background-color: #7C3AED;" title="Title"></span>
+                        <span class="color-swatch" style="background-color: #3B2A50;" title="Text"></span>
+                        <span class="template-font">Calibri</span>
+                    </div>
+                </div>
+
+                <div class="template-card" data-template="blue" onclick="selectTemplateCard('blue')">
+                    <div class="template-preview" style="background:rgb(230, 240, 255);">
+                        <div class="template-preview-title" style="background:#0066CC;"></div>
+                        <div class="template-preview-line" style="background:#111827;"></div>
+                        <div class="template-preview-line short" style="background:#111827;"></div>
+                        <div class="template-preview-visual" style="background:#00994C;"></div>
+                    </div>
+                    <div class="template-meta">
+                        <div>
+                            <div class="template-card-title">Classic Blue</div>
+                            <div class="template-card-info">Simple, familiar classroom style</div>
+                        </div>
+                        <span class="template-type">Classic</span>
+                    </div>
+                    <div class="template-palette">
+                        <span class="color-swatch" style="background-color: rgb(230, 240, 255);" title="Background"></span>
+                        <span class="color-swatch" style="background-color: #0066cc;" title="Title"></span>
+                        <span class="color-swatch" style="background-color: #000;" title="Text"></span>
+                        <span class="template-font">Calibri</span>
+                    </div>
+                </div>
+
+                <div class="template-card" data-template="green" onclick="selectTemplateCard('green')">
+                    <div class="template-preview" style="background:rgb(230, 255, 240);">
+                        <div class="template-preview-title" style="background:#00994C;"></div>
+                        <div class="template-preview-line" style="background:#111827;"></div>
+                        <div class="template-preview-line short" style="background:#111827;"></div>
+                        <div class="template-preview-visual" style="background:#0066CC;"></div>
+                    </div>
+                    <div class="template-meta">
+                        <div>
+                            <div class="template-card-title">Classic Green</div>
+                            <div class="template-card-info">Fresh layout for process topics</div>
+                        </div>
+                        <span class="template-type">Classic</span>
+                    </div>
+                    <div class="template-palette">
+                        <span class="color-swatch" style="background-color: rgb(230, 255, 240);" title="Background"></span>
+                        <span class="color-swatch" style="background-color: #00994C;" title="Title"></span>
+                        <span class="color-swatch" style="background-color: #000;" title="Text"></span>
+                        <span class="template-font">Calibri</span>
+                    </div>
+                </div>
+
+                <div class="template-card" data-template="pink" onclick="selectTemplateCard('pink')">
+                    <div class="template-preview" style="background:rgb(255, 230, 240);">
+                        <div class="template-preview-title" style="background:#CC0066;"></div>
+                        <div class="template-preview-line" style="background:#111827;"></div>
+                        <div class="template-preview-line short" style="background:#111827;"></div>
+                        <div class="template-preview-visual" style="background:#FF6600;"></div>
+                    </div>
+                    <div class="template-meta">
+                        <div>
+                            <div class="template-card-title">Classic Pink</div>
+                            <div class="template-card-info">Bright theme for lighter lessons</div>
+                        </div>
+                        <span class="template-type">Classic</span>
+                    </div>
+                    <div class="template-palette">
+                        <span class="color-swatch" style="background-color: rgb(255, 230, 240);" title="Background"></span>
+                        <span class="color-swatch" style="background-color: #CC0066;" title="Title"></span>
+                        <span class="color-swatch" style="background-color: #000;" title="Text"></span>
+                        <span class="template-font">Calibri</span>
+                    </div>
+                </div>
+
+                <div class="template-card" data-template="dark" onclick="selectTemplateCard('dark')">
+                    <div class="template-preview" style="background:rgb(20, 20, 20);">
+                        <div class="template-preview-title" style="background:#FFFFFF;"></div>
+                        <div class="template-preview-line" style="background:#D1D5DB;"></div>
+                        <div class="template-preview-line short" style="background:#D1D5DB;"></div>
+                        <div class="template-preview-visual" style="background:#3B82F6;"></div>
+                    </div>
+                    <div class="template-meta">
+                        <div>
+                            <div class="template-card-title">Classic Dark</div>
+                            <div class="template-card-info">Dark slide surface for screens</div>
+                        </div>
+                        <span class="template-type">Dark</span>
+                    </div>
+                    <div class="template-palette">
+                        <span class="color-swatch" style="background-color: rgb(20, 20, 20);" title="Background"></span>
+                        <span class="color-swatch" style="background-color: #FFFFFF;" title="Title"></span>
+                        <span class="color-swatch" style="background-color: #FFFFFF;" title="Text"></span>
+                        <span class="template-font">Calibri</span>
+                    </div>
+                </div>
+            </div>
+            </div>
+        </div>
+    </aside>
+</div>
+</div>
+
+<div id="previewApp">
+    <div class="formatting-ribbon">
+        <button class="btn btn-outline" type="button" onclick="showHome()" style="color: var(--primary); border-color: var(--border); width: auto; padding: 8px 12px;">
+            <i class="fas fa-arrow-left"></i> Back
+        </button>
+
+        <select id="fontFamilySelect" onchange="formatText('fontName', this.value)" class="format-select">
+            <option value="Arial">Arial</option>
+            <option value="Georgia">Georgia</option>
+            <option value="Calibri">Calibri</option>
+            <option value="Trebuchet MS">Trebuchet MS</option>
+            <option value="Times New Roman">Times New Roman</option>
+            <option value="Century Gothic">Century Gothic</option>
+        </select>
+        
+        <select id="fontSizeSelect" onchange="formatText('fontSize', this.value)" class="format-select">
+            <option value="1">Small (12pt)</option>
+            <option value="2">Medium-Small (14pt)</option>
+            <option value="3" selected>Normal (18pt)</option>
+            <option value="4">Large (24pt)</option>
+            <option value="5">X-Large (32pt)</option>
+            <option value="6">Huge (40pt)</option>
+            <option value="7">Massive (48pt)</option>
+        </select>
+
+        <div style="width: 1px; height: 20px; background: var(--border); margin: 0 10px;"></div>
+
+        <button class="format-btn" onmousedown="event.preventDefault()" onclick="formatText('bold')" title="Bold"><i class="fas fa-bold"></i></button>
+        <button class="format-btn" onmousedown="event.preventDefault()" onclick="formatText('italic')" title="Italic"><i class="fas fa-italic"></i></button>
+        <button class="format-btn" onmousedown="event.preventDefault()" onclick="formatText('underline')" title="Underline"><i class="fas fa-underline"></i></button>
+        <button class="format-btn" onmousedown="event.preventDefault()" onclick="formatText('strikeThrough')" title="Strikethrough"><i class="fas fa-strikethrough"></i></button>
+
+        <span style="font-size: 0.85rem; color: var(--secondary); margin-left: 10px;" id="modeHintText">Click text to edit, drag borders to move.</span>
+        <div style="display: flex; gap: 10px; align-items: center;">
+            <span id="savingText" style="display:none; color: rgba(255,255,255,0.7); font-size: 0.9rem;">Saving...</span>
+            <button class="btn btn-download" id="downloadBtn" onclick="generateAndDownload()"><i class="fas fa-download"></i> Save & Download PPT</button>
+        </div>
+    </div>
+
+    <div class="app-body">
+        <div class="sidebar" id="sidebar"></div>
+        <div class="main-editor-area">
+            <div class="slide-canvas" id="slideCanvas"></div>
+        </div>
+    </div>
+</div>
+
+<div class="container" id="historyPage">
+    <div class="card">
+        <div class="history-page-header">
+            <div>
+                <h2>Generated PPT History</h2>
+                <p class="section-helper">Open a saved presentation from its cover card.</p>
+            </div>
+            <button class="btn btn-outline" style="color: var(--primary); border-color: var(--border);" onclick="showHome()"><i class="fas fa-arrow-left"></i> Back to Generator</button>
+        </div>
+        <div class="history-page-scroll">
+            <div id="historyList"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const form = document.getElementById('uploadForm');
+    const uploadZone = document.getElementById('uploadZone');
+    const fileInput = document.getElementById('fileInput');
+    const fileNameDisplay = document.getElementById('fileNameDisplay');
+    const formCard = document.getElementById('formCard');
+    const previewApp = document.getElementById('previewApp');
+    const appContainer = document.getElementById('appContainer');
+    const historyPage = document.getElementById('historyPage');
+    const topNav = document.querySelector('.top-nav');
+    const sidebar = document.getElementById('sidebar');
+    const slideCanvas = document.getElementById('slideCanvas');
+    const submitBtn = document.getElementById('submitBtn');
+    const loadingOverlay = document.getElementById('loadingOverlay');
+    const progressBar = document.getElementById('progressBar');
+    const loadingText = document.getElementById('loadingText');
+    const templateSelect = document.getElementById('templateSelect');
+    const savingText = document.getElementById('savingText');
+
+    const SLIDE_WIDTH = 900;
+    const SLIDE_HEIGHT = 506.25;
+    const SLIDE_MARGIN = 45;
+    let slideDataList = [];
+    let currentTemplate = 'sunset';
+    let currentActiveIndex = 0;
+    let canvasScale = 1.0;
+    const TITLE_COLORS = ['#0066cc', '#cc0066', '#00994c', '#ff6600', '#6600cc'];
+
+    function formatText(command, value = null) {
+        document.execCommand(command, false, value);
+    }
+
+    function formatBytes(bytes) {
+        if (bytes === 0) return '0 Bytes';
+        const k = 1024;
+        const dm = 1;
+        const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
+    }
+
+    function handleFileSelected(file) {
+        if (file) {
+            document.getElementById('previewFileName').textContent = file.name;
+            document.getElementById('previewFileSize').textContent = formatBytes(file.size);
+            uploadZone.style.display = 'none';
+            document.getElementById('filePreviewCard').style.display = 'flex';
+        }
+    }
+
+    fileInput.addEventListener('change', () => {
+        if (fileInput.files.length > 0) {
+            handleFileSelected(fileInput.files[0]);
+        }
+    });
+
+    uploadZone.addEventListener('dragover', (e) => { e.preventDefault(); uploadZone.classList.add('dragover'); });
+    uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
+    uploadZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        uploadZone.classList.remove('dragover');
+        if(e.dataTransfer.files.length) {
+            fileInput.files = e.dataTransfer.files;
+            handleFileSelected(fileInput.files[0]);
+        }
+    });
+
+    function removeSelectedFile() {
+        fileInput.value = '';
+        document.getElementById('filePreviewCard').style.display = 'none';
+        uploadZone.style.display = 'block';
+    }
+
+    function selectTemplateCard(val) {
+        document.getElementById('templateSelect').value = val;
+        currentTemplate = val;
+        const cards = document.querySelectorAll('#templateGrid .template-card');
+        cards.forEach(card => {
+            if (card.dataset.template === val) {
+                card.classList.add('selected');
+            } else {
+                card.classList.remove('selected');
+            }
+        });
+    }
+
+    function selectMode(mode) {
+        document.querySelectorAll('.mode-card').forEach(c => c.classList.remove('selected'));
+        document.getElementById('mode-' + mode).classList.add('selected');
+        document.querySelector(`input[name="generation_mode"][value="${mode}"]`).checked = true;
+
+        const pptTitle = document.getElementById('pptSectionTitle');
+        const pptPresets = document.getElementById('pptSlidePresets');
+        const customSlider = document.getElementById('customSliderContainer');
+        const quizTitle = document.getElementById('quizSectionTitle');
+        const quizRow = document.getElementById('quizOptionsRow');
+
+        if (mode === 'ppt') {
+            pptTitle.style.display = 'block';
+            pptPresets.style.display = 'flex';
+            quizTitle.style.display = 'none';
+            quizRow.style.display = 'none';
+        } else if (mode === 'quiz') {
+            pptTitle.style.display = 'none';
+            pptPresets.style.display = 'none';
+            customSlider.style.display = 'none';
+            quizTitle.style.display = 'block';
+            quizRow.style.display = 'grid';
+        } else {
+            pptTitle.style.display = 'block';
+            pptPresets.style.display = 'flex';
+            quizTitle.style.display = 'block';
+            quizRow.style.display = 'grid';
+        }
+
+        if (mode === 'ppt' || mode === 'both') {
+            const currentPreset = document.querySelector('.slide-preset-card.selected');
+            if (currentPreset && currentPreset.id === 'presetCustom') {
+                customSlider.style.display = 'block';
+            }
+        }
+    }
+
+    function toggleAssignmentInputs(isChecked) {
+        const wrapper = document.getElementById('assignmentInputsWrapper');
+        if (isChecked) {
+            wrapper.style.display = 'block';
+        } else {
+            wrapper.style.display = 'none';
+        }
+    }
+
+    function selectSlidePreset(val) {
+        const presets = ['5', '10', '15', '20', 'custom'];
+        presets.forEach(p => {
+            const card = document.getElementById('preset' + (p === 'custom' ? 'Custom' : p));
+            if (card) {
+                if (p === String(val)) {
+                    card.classList.add('selected');
+                } else {
+                    card.classList.remove('selected');
+                }
+            }
+        });
+
+        const slidesInput = document.getElementById('slidesInput');
+        const customSlider = document.getElementById('customSliderContainer');
+        const customValInput = document.getElementById('customSlidesRange');
+
+        if (val === 'custom') {
+            customSlider.style.display = 'flex';
+            slidesInput.value = customValInput.value;
+        } else {
+            customSlider.style.display = 'none';
+            slidesInput.value = val;
+        }
+    }
+
+    function updateCustomSlides(val) {
+        document.getElementById('customSlidesVal').textContent = val + " Slides";
+        document.getElementById('slidesInput').value = val;
+    }
+
+    function updateQuestionCount(value) {
+        const customInput = document.getElementById('questionsInput');
+        if (value === 'custom') {
+            customInput.style.display = 'block';
+            customInput.focus();
+            customInput.value = customInput.value || 5;
+            customInput.name = 'questions';
+        } else {
+            customInput.style.display = 'none';
+            customInput.value = value;
+            customInput.name = 'questions';
+        }
+    }
+
+    function updateAssignmentCount(value) {
+        const customInput = document.getElementById('assignmentQuestionsInput');
+        if (value === 'custom') {
+            customInput.style.display = 'block';
+            customInput.focus();
+            customInput.value = customInput.value || 3;
+            customInput.name = 'assignment_questions';
+        } else {
+            customInput.style.display = 'none';
+            customInput.value = value;
+            customInput.name = 'assignment_questions';
+        }
+    }
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const formData = new FormData(form);
+        currentTemplate = templateSelect.value;
+        submitBtn.style.display = 'none';
+        loadingOverlay.style.display = 'flex';
+        
+        let progress = 0;
+        const stages = [
+            { text: "Reading PDF...", sub: "Parsing text and images" },
+            { text: "Generating Topics...", sub: "Using AI to structure slides" },
+            { text: "Building Presentation...", sub: "Applying custom templates" },
+            { text: "Finalizing Layout...", sub: "Balancing slide contents" }
+        ];
+        
+        const progressInterval = setInterval(() => {
+            progress++;
+            if(progress === 1) {
+                document.getElementById('loadingText').textContent = stages[1].text;
+                document.getElementById('loadingSubText').textContent = stages[1].sub;
+            } else if (progress === 3) {
+                document.getElementById('loadingText').textContent = stages[2].text;
+                document.getElementById('loadingSubText').textContent = stages[2].sub;
+            } else if (progress === 5) {
+                document.getElementById('loadingText').textContent = stages[3].text;
+                document.getElementById('loadingSubText').textContent = stages[3].sub;
+            }
+        }, 1200);
+
+        try {
+            const response = await fetch('/generate', { method: 'POST', body: formData });
+            const data = await response.json();
+            clearInterval(progressInterval);
+            if (response.ok) {
+                document.getElementById('loadingText').textContent = "Complete!";
+                document.getElementById('loadingSubText').textContent = "Launching editor...";
+                
+                setTimeout(() => {
+                    processSlideData(data, fileInput.files[0].name);
+                    
+                    // Trigger reveal animation
+                    loadingOverlay.classList.add('reveal-out');
+                    setTimeout(() => {
+                        loadingOverlay.style.display = 'none';
+                        loadingOverlay.classList.remove('reveal-out');
+                    }, 800);
+
+                    showPreview();
+                }, 600);
+            } else {
+                alert("Error: " + (data.error || "Generation failed"));
+                submitBtn.style.display = 'block';
+                loadingOverlay.style.display = 'none';
+            }
+        } catch (error) {
+            clearInterval(progressInterval);
+            alert("Network error.");
+            submitBtn.style.display = 'block';
+            loadingOverlay.style.display = 'none';
+        }
+    });
+
+    function resetForm() {
+        form.reset();
+        removeSelectedFile();
+        selectSlidePreset(10);
+        selectTemplateCard('sunset');
+        document.getElementById('questionsPreset').value = '5';
+        updateQuestionCount('5');
+        document.getElementById('assignmentQuestionsPreset').value = '3';
+        updateAssignmentCount('3');
+        previewApp.style.display = 'none';
+        historyPage.style.display = 'none';
+        appContainer.style.display = 'block';
+        if (topNav) topNav.style.display = 'flex';
+    }
+
+    function showHome() {
+        previewApp.style.display = 'none';
+        historyPage.style.display = 'none';
+        appContainer.style.display = 'block';
+        if (topNav) topNav.style.display = 'flex';
+        updateNavActive('home');
+    }
+
+    function showPreview() {
+        appContainer.style.display = 'none';
+        historyPage.style.display = 'none';
+        previewApp.style.display = 'flex';
+        if (topNav) topNav.style.display = 'none';
+        resizeCanvas();
+        if (slideDataList.length > 0) setActiveSlide(0);
+        updateNavActive('');
+    }
+
+    function processSlideData(data, filename) {
+        slideDataList = [];
+        if (data.slides && data.slides.length > 0) {
+            data.slides.forEach((slide, index) => {
+                const layout = createInitialLayout(slide);
+                slideDataList.push({
+                    type: 'content',
+                    title: slide.title,
+                    content: slide.content,
+                    vocab: slide.vocab,
+                    image: slide.image,
+                    is_continuation: slide.is_continuation || false,
+                    index: index,
+                    layout: layout
+                });
+            });
+        }
+        if (data.quiz && data.quiz.length > 0) {
+            const questionsPerSlide = 3;
+            for (let i = 0; i < data.quiz.length; i += questionsPerSlide) {
+                slideDataList.push({
+                    type: 'quiz',
+                    title: i === 0 ? 'Quiz' : 'Quiz Continued',
+                    content: data.quiz.slice(i, i + questionsPerSlide),
+                    index: slideDataList.length,
+                    layout: {
+                        title: { left: SLIDE_MARGIN, top: 40, width: 810, height: 86 },
+                        content: { left: SLIDE_MARGIN, top: 140, width: 810, height: 320 }
+                    }
+                });
+            }
+        }
+        
+        autoFixOverflow();
+        
+        renderThumbnails();
+        saveToHistory(filename, currentTemplate, slideDataList);
+    }
+
+    function createInitialLayout(slide) {
+        const layout = {
+            title: { left: SLIDE_MARGIN, top: 40, width: 810, height: 86 },
+            content: { left: SLIDE_MARGIN, top: 140, width: 810, height: 320 }
+        };
+
+        if (slide.image) {
+            layout.content = { left: SLIDE_MARGIN, top: 140, width: 490, height: 320 };
+            layout.image = { left: 570, top: 145, width: 285, height: 310 };
+        }
+
+        return layout;
+    }
+
+    function fitSlideImage(img) {
+        const shape = img.closest('.slide-shape[data-type="image"]');
+        const slideIndex = Number(shape?.dataset.slideIndex);
+        const slide = slideDataList[slideIndex];
+        if (!slide || !img.naturalWidth || !img.naturalHeight) return;
+
+        const maxBox = { left: 545, top: 135, width: 310, height: 330 };
+        const ratio = img.naturalWidth / img.naturalHeight;
+        let width = maxBox.width;
+        let height = width / ratio;
+
+        if (height > maxBox.height) {
+            height = maxBox.height;
+            width = height * ratio;
+        }
+
+        width = Math.max(120, Math.round(width));
+        height = Math.max(120, Math.round(height));
+        const left = Math.round(maxBox.left + (maxBox.width - width) / 2);
+        const top = Math.round(maxBox.top + (maxBox.height - height) / 2);
+
+        const current = slide.layout.image || {};
+        if (Math.abs((current.width || 0) - width) < 2 && Math.abs((current.height || 0) - height) < 2) return;
+
+        slide.layout.image = { left, top, width, height };
+        const contentRight = Math.max(410, left - 28);
+        slide.layout.content = {
+            left: SLIDE_MARGIN,
+            top: 140,
+            width: contentRight - SLIDE_MARGIN,
+            height: 320
+        };
+
+        if (slideIndex === currentActiveIndex && slideCanvas.contains(shape)) {
+            shape.style.left = `${left}px`;
+            shape.style.top = `${top}px`;
+            shape.style.width = `${width}px`;
+            shape.style.height = `${height}px`;
+
+            const contentShape = slideCanvas.querySelector('.slide-shape[data-type="content"]');
+            if (contentShape) {
+                contentShape.style.left = `${slide.layout.content.left}px`;
+                contentShape.style.top = `${slide.layout.content.top}px`;
+                contentShape.style.width = `${slide.layout.content.width}px`;
+                contentShape.style.height = `${slide.layout.content.height}px`;
+            }
+        }
+        renderThumbnails();
+    }
+
+    function autoFixOverflow() {
+        const testContainer = document.createElement('div');
+        testContainer.style.position = 'absolute';
+        testContainer.style.left = '-9999px';
+        testContainer.style.top = '-9999px';
+        testContainer.style.width = '900px';
+        testContainer.style.height = '506.25px';
+        testContainer.style.opacity = '0';
+        document.body.appendChild(testContainer);
+
+        const contentFits = (slide) => {
+            testContainer.innerHTML = generateSlideHTML(slide, currentTemplate, false);
+            const contentBox = testContainer.querySelector('.content-box');
+            return !contentBox || contentBox.scrollHeight <= contentBox.clientHeight;
+        };
+
+        let i = 0;
+        while (i < slideDataList.length) {
+            const slide = slideDataList[i];
+            if (slide.type !== 'content') {
+                i++;
+                continue;
+            }
+
+            let contentBox;
+            testContainer.innerHTML = generateSlideHTML(slide, currentTemplate, false);
+            contentBox = testContainer.querySelector('.content-box');
+            
+            if (contentBox && contentBox.scrollHeight > contentBox.clientHeight && slide.content.length > 1) {
+                let overflowBullets = [];
+                while (contentBox.scrollHeight > contentBox.clientHeight && slide.content.length > 1) {
+                    overflowBullets.unshift(slide.content.pop());
+                    testContainer.innerHTML = generateSlideHTML(slide, currentTemplate, false);
+                    contentBox = testContainer.querySelector('.content-box');
+                }
+
+                if (overflowBullets.length > 0) {
+                    const newSlide = JSON.parse(JSON.stringify(slide));
+                    newSlide.content = overflowBullets;
+                    newSlide.is_continuation = true;
+                    slideDataList.splice(i + 1, 0, newSlide);
+                }
+            }
+
+            let nextSlide = slideDataList[i + 1];
+            while (
+                nextSlide &&
+                slide.type === 'content' &&
+                nextSlide.type === 'content' &&
+                (nextSlide.is_continuation || nextSlide.title === slide.title) &&
+                nextSlide.content.length > 0
+            ) {
+                const movedBullet = nextSlide.content.shift();
+                slide.content.push(movedBullet);
+
+                if (!contentFits(slide)) {
+                    slide.content.pop();
+                    nextSlide.content.unshift(movedBullet);
+                    break;
+                }
+
+                if (nextSlide.content.length === 0) {
+                    slideDataList.splice(i + 1, 1);
+                }
+                nextSlide = slideDataList[i + 1];
+            }
+            i++;
+        }
+        
+        slideDataList.forEach((s, idx) => s.index = idx);
+        document.body.removeChild(testContainer);
+    }
+
+    // --- PREMIUM TEMPLATES JS CONFIG ---
+    const TEMPLATE_CONFIGS = {
+        sunset: {
+            bgColor: '#FAF5F0',
+            textColor: '#374151',
+            fontTitle: 'Georgia',
+            fontBody: 'Georgia',
+            titleColors: ['#C2410C', '#B45309', '#0F766E', '#1E3A8A']
+        },
+        ocean: {
+            bgColor: '#F0F4F8',
+            textColor: '#1E293B',
+            fontTitle: 'Trebuchet MS',
+            fontBody: 'Calibri',
+            titleColors: ['#0369A1', '#0F766E', '#0284C7', '#1D4ED8']
+        },
+        midnight: {
+            bgColor: '#0F172A',
+            textColor: '#CBD5E1',
+            fontTitle: 'Trebuchet MS',
+            fontBody: 'Calibri',
+            titleColors: ['#F59E0B', '#38BDF8', '#A855F7']
+        },
+        forest: {
+            bgColor: '#F4F6F0',
+            textColor: '#2C3539',
+            fontTitle: 'Georgia',
+            fontBody: 'Calibri',
+            titleColors: ['#15803D', '#854D0E', '#047857']
+        },
+        lavender: {
+            bgColor: '#F8F6FC',
+            textColor: '#3B2A50',
+            fontTitle: 'Century Gothic',
+            fontBody: 'Calibri',
+            titleColors: ['#7C3AED', '#C026D3', '#4338CA']
+        },
+        blue: {
+            bgColor: 'rgb(230, 240, 255)',
+            textColor: '#000',
+            fontTitle: 'Calibri',
+            fontBody: 'Calibri',
+            titleColors: ['#0066CC', '#CC0066', '#00994C', '#FF6600', '#6600CC']
+        },
+        green: {
+            bgColor: 'rgb(230, 255, 240)',
+            textColor: '#000',
+            fontTitle: 'Calibri',
+            fontBody: 'Calibri',
+            titleColors: ['#00994C', '#0066CC', '#FF6600']
+        },
+        pink: {
+            bgColor: 'rgb(255, 230, 240)',
+            textColor: '#000',
+            fontTitle: 'Calibri',
+            fontBody: 'Calibri',
+            titleColors: ['#CC0066', '#FF6600', '#6600CC']
+        },
+        dark: {
+            bgColor: 'rgb(20, 20, 20)',
+            textColor: '#fff',
+            fontTitle: 'Calibri',
+            fontBody: 'Calibri',
+            titleColors: ['#fff']
+        }
+    };
+
+    function getTemplateStyles(template, slideIndex) {
+        const config = TEMPLATE_CONFIGS[template] || TEMPLATE_CONFIGS.sunset;
+        const colors = config.titleColors;
+        return {
+            bgColor: config.bgColor,
+            textColor: config.textColor,
+            titleColor: colors[slideIndex % colors.length],
+            fontTitle: config.fontTitle,
+            fontBody: config.fontBody
+        };
+    }
+
+    function generateSlideHTML(slide, template, isPreview) {
+        const styles = getTemplateStyles(template, slide.index);
+        const l = slide.layout;
+        
+        let titleHtml = '';
+        if (!slide.is_continuation) {
+            titleHtml = `<div class="slide-shape" data-type="title" style="left:${l.title.left}px; top:${l.title.top}px; width:${l.title.width}px; height:${l.title.height}px;">
+                <h2 contenteditable="${isPreview}" style="color:${styles.titleColor}; font-family: '${styles.fontTitle}', sans-serif;">${slide.title}</h2>
+                <div class="resize-handle rh-nw"></div><div class="resize-handle rh-ne"></div><div class="resize-handle rh-sw"></div><div class="resize-handle rh-se"></div>
+            </div>`;
+        }
+
+        let contentHtml = `<div class="slide-shape" data-type="content" style="left:${l.content.left}px; top:${l.content.top}px; width:${l.content.width}px; height:${l.content.height}px;">
+            <div class="content-box" contenteditable="${isPreview}" style="font-family: '${styles.fontBody}', sans-serif;"><ul>${slide.content.map(b => `<li>${b}</li>`).join('')}</ul></div>
+            <div class="resize-handle rh-nw"></div><div class="resize-handle rh-ne"></div><div class="resize-handle rh-sw"></div><div class="resize-handle rh-se"></div>
+        </div>`;
+
+        let imageHtml = '';
+        if (slide.image) {
+            let filename = slide.image.split(/[\\/]/).pop();
+            imageHtml = `<div class="slide-shape" data-type="image" data-slide-index="${slide.index}" style="left:${l.image.left}px; top:${l.image.top}px; width:${l.image.width}px; height:${l.image.height}px;">
+                <img src="/serve_image/${filename}" onload="fitSlideImage(this)">
+                <div class="resize-handle rh-nw"></div><div class="resize-handle rh-ne"></div><div class="resize-handle rh-sw"></div><div class="resize-handle rh-se"></div>
+            </div>`;
+        }
+
+        return `<div class="slide-canvas" style="background:${styles.bgColor}; color:${styles.textColor}; font-family: '${styles.fontBody}', sans-serif;">
+            ${titleHtml} ${contentHtml} ${imageHtml}
+        </div>`;
+    }
+
+    function renderThumbnails() {
+        const scrollTop = sidebar.scrollTop;
+        sidebar.innerHTML = '';
+        let sidebarWidth = sidebar.clientWidth;
+        if (!sidebarWidth || sidebarWidth <= 0) {
+            sidebarWidth = 260;
+        }
+        const scale = (sidebarWidth - 30) / 900;
+        slideDataList.forEach((s, idx) => {
+            const thumb = document.createElement('div');
+            thumb.className = `slide-thumbnail ${idx === currentActiveIndex ? 'active' : ''}`;
+            thumb.style.height = `${506.25 * scale}px`;
+            thumb.onclick = () => setActiveSlide(idx);
+            thumb.innerHTML = `<div class="slide-scale-wrapper" style="transform: scale(${scale})">${generateSlideHTML(s, currentTemplate, false)}</div>`;
+            sidebar.appendChild(thumb);
+        });
+        sidebar.scrollTop = scrollTop;
+    }
+
+    function setActiveSlide(idx) {
+        saveCurrentSlideEdits();
+        currentActiveIndex = idx;
+        renderThumbnails();
+        const slide = slideDataList[idx];
+        slideCanvas.innerHTML = generateSlideHTML(slide, currentTemplate, true);
+        const styles = getTemplateStyles(currentTemplate, idx);
+        slideCanvas.style.background = styles.bgColor;
+        slideCanvas.style.fontFamily = `'${styles.fontBody}', sans-serif`;
+        initSelection();
+        resizeCanvas();
+    }
+
+    function resizeCanvas() {
+        const area = document.querySelector('.main-editor-area');
+        canvasScale = Math.min((area.clientWidth - 40) / 900, (area.clientHeight - 40) / 506.25);
+        slideCanvas.style.transform = `scale(${canvasScale})`;
+    }
+
+    function saveCurrentSlideEdits() {
+        if (!slideDataList[currentActiveIndex]) return;
+        const shapes = slideCanvas.querySelectorAll('.slide-shape');
+        shapes.forEach(shape => {
+            const type = shape.dataset.type;
+            const l = slideDataList[currentActiveIndex].layout[type];
+            l.left = parseInt(shape.style.left);
+            l.top = parseInt(shape.style.top);
+            l.width = parseInt(shape.style.width);
+            l.height = parseInt(shape.style.height);
+            
+            if (type === 'title') slideDataList[currentActiveIndex].title = shape.querySelector('h2').innerHTML;
+            if (type === 'content') {
+                const li = shape.querySelectorAll('li');
+                if (li.length > 0) {
+                    slideDataList[currentActiveIndex].content = Array.from(li).map(el => el.innerHTML);
+                } else {
+                    const box = shape.querySelector('.content-box');
+                    const text = box.innerHTML;
+                    if (text && text.trim() !== '') {
+                        // Keep as a single bullet if no lists exist, so data isn't lost
+                        slideDataList[currentActiveIndex].content = [text];
+                    } else {
+                        slideDataList[currentActiveIndex].content = [];
+                    }
+                }
+            }
+        });
+    }
+
+    // SELECTION & DRAG/RESIZE LOGIC
+    function initSelection() {
+        let isDragging = false, isResizing = false;
+        let startX, startY, startLeft, startTop, startWidth, startHeight;
+        let activeShape = null, activeHandle = null;
+
+        slideCanvas.querySelectorAll('.slide-shape').forEach(shape => {
+            shape.addEventListener('mousedown', (e) => {
+                activeShape = shape;
+                slideCanvas.querySelectorAll('.slide-shape').forEach(s => s.classList.remove('selected'));
+                shape.classList.add('selected');
+
+                if (e.target.classList.contains('resize-handle')) {
+                    isResizing = true;
+                    activeHandle = e.target;
+                    e.stopPropagation();
+                    e.preventDefault();
+                    return;
+                }
+
+                if (e.target === shape || shape.dataset.type === 'image') {
+                    isDragging = true;
+                    startX = e.clientX;
+                    startY = e.clientY;
+                    startLeft = parseInt(shape.style.left);
+                    startTop = parseInt(shape.style.top);
+                    startWidth = parseInt(shape.style.width);
+                    startHeight = parseInt(shape.style.height);
+                    
+                    e.stopPropagation();
+                    e.preventDefault();
+                } else {
+                    // Clicked inside editable text, allow native text selection
+                    isDragging = false;
+                }
+            });
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (!activeShape) return;
+            const dx = (e.clientX - startX) / canvasScale;
+            const dy = (e.clientY - startY) / canvasScale;
+
+            if (isDragging) {
+                activeShape.style.left = `${startLeft + dx}px`;
+                activeShape.style.top = `${startTop + dy}px`;
+            } else if (isResizing) {
+                if (activeHandle.classList.contains('rh-se')) {
+                    activeShape.style.width = `${startWidth + dx}px`;
+                    activeShape.style.height = `${startHeight + dy}px`;
+                } else if (activeHandle.classList.contains('rh-sw')) {
+                    activeShape.style.left = `${startLeft + dx}px`;
+                    activeShape.style.width = `${startWidth - dx}px`;
+                    activeShape.style.height = `${startHeight + dy}px`;
+                } else if (activeHandle.classList.contains('rh-ne')) {
+                    activeShape.style.top = `${startTop + dy}px`;
+                    activeShape.style.width = `${startWidth + dx}px`;
+                    activeShape.style.height = `${startHeight - dy}px`;
+                } else if (activeHandle.classList.contains('rh-nw')) {
+                    activeShape.style.left = `${startLeft + dx}px`;
+                    activeShape.style.top = `${startTop + dy}px`;
+                    activeShape.style.width = `${startWidth - dx}px`;
+                    activeShape.style.height = `${startHeight - dy}px`;
+                }
+            }
+        });
+
+        window.addEventListener('mouseup', () => {
+            isDragging = false; isResizing = false; activeShape = null;
+        });
+
+        slideCanvas.addEventListener('mousedown', () => {
+            slideCanvas.querySelectorAll('.slide-shape').forEach(s => s.classList.remove('selected'));
+        });
+    }
+
+    async function generateAndDownload() {
+        saveCurrentSlideEdits();
+        autoFixOverflow();
+        renderThumbnails();
+        savingText.style.display = 'inline';
+        const exportSlides = slideDataList
+            .filter(s => s.type !== 'quiz' && Array.isArray(s.content) && s.content.length > 0)
+            .map((s, idx) => {
+                const slide = JSON.parse(JSON.stringify(s));
+                slide.type = 'content';
+                slide.index = idx;
+                slide.layout = slide.layout || createInitialLayout(slide);
+                return slide;
+            });
+        const quiz = slideDataList
+            .filter(s => s.type === 'quiz' || s.title === 'Quiz' || s.title === 'Quiz Continued')
+            .flatMap(s => Array.isArray(s.content) ? s.content : []);
+        const payload = {
+            template: currentTemplate,
+            slides: exportSlides,
+            quiz: quiz
+        };
+        const response = await fetch('/generate_from_json', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        const data = await response.json();
+        savingText.style.display = 'none';
+        if (response.ok) {
+            window.location.href = `/download/${data.ppt_file}`;
+        } else {
+            alert("Export failed: " + (data.error || "Could not create PPT"));
+        }
+    }
+
+    window.addEventListener('resize', () => {
+        if (previewApp.style.display === 'flex') {
+            resizeCanvas();
+            renderThumbnails();
+        }
+    });
+
+    // --- HISTORY FEATURE ---
+    function saveToHistory(filename, template, data) {
+        let history = JSON.parse(localStorage.getItem('lectura_history') || '[]');
+        const entry = {
+            id: Date.now(),
+            filename: filename || 'Unknown PDF',
+            date: new Date().toLocaleString(),
+            template: template,
+            data: data
+        };
+        history.unshift(entry);
+        if(history.length > 10) history = history.slice(0, 10);
+        localStorage.setItem('lectura_history', JSON.stringify(history));
+    }
+
+    function openHistory() {
+        const historyList = document.getElementById('historyList');
+        let history = JSON.parse(localStorage.getItem('lectura_history') || '[]');
+        historyList.innerHTML = '';
+        if (history.length === 0) {
+            historyList.innerHTML = '<div style="text-align: center; color: var(--secondary); padding: 40px 0;"><i class="fas fa-folder-open" style="font-size: 3rem; margin-bottom: 15px; color: #cbd5e1;"></i><p>No history found.</p></div>';
+        } else {
+            history.forEach(item => {
+                const wrap = document.createElement('div');
+                wrap.className = 'history-item';
+                wrap.addEventListener('click', () => loadHistory(item.id));
+
+                // cover element (may contain scaled slide)
+                const coverEl = getHistoryCoverElement(item);
+                wrap.appendChild(coverEl);
+
+                const details = document.createElement('div');
+                details.className = 'history-item-details';
+
+                const title = document.createElement('div');
+                title.className = 'history-item-title';
+                title.innerHTML = `<i class="far fa-file-powerpoint" style="color:#ef4444; margin-right:8px;"></i>${escapeHTML(item.filename)}`;
+
+                const meta = document.createElement('div');
+                meta.className = 'history-item-meta';
+                meta.innerHTML = `<span><i class="far fa-clock"></i> ${escapeHTML(item.date)}</span>
+                                  <span><i class="far fa-images"></i> ${Array.isArray(item.data) ? item.data.length : 0} slides</span>`;
+
+                details.appendChild(title);
+                details.appendChild(meta);
+                wrap.appendChild(details);
+
+                const btn = document.createElement('button');
+                btn.className = 'history-btn-load';
+                btn.textContent = 'Open Presentation';
+                btn.addEventListener('click', (ev) => { ev.stopPropagation(); loadHistory(item.id); });
+                wrap.appendChild(btn);
+
+                historyList.appendChild(wrap);
+            });
+
+            // After DOM insertion, adjust scales so slide fills cover area
+            setTimeout(adjustHistoryThumbnails, 30);
+        }
+        appContainer.style.display = 'none';
+        previewApp.style.display = 'none';
+        historyPage.style.display = 'block';
+        if (topNav) topNav.style.display = 'none';
+        updateNavActive('history');
+    }
+
+    function updateNavActive(which) {
+        const homeBtn = document.getElementById('nav-home-btn');
+        const histBtn = document.getElementById('nav-history-btn');
+        if (!homeBtn || !histBtn) return;
+        homeBtn.classList.remove('active');
+        histBtn.classList.remove('active');
+        if (which === 'home') homeBtn.classList.add('active');
+        else if (which === 'history') histBtn.classList.add('active');
+    }
+
+    // Build a DOM element for a history cover; returns an element
+    function getHistoryCoverElement(item) {
+        const slides = Array.isArray(item.data) ? item.data : [];
+        const firstSlide = slides.find(s => s && s.type !== 'quiz') || slides[0] || null;
+        const styles = getTemplateStyles(item.template || 'sunset', 0);
+        const textColor = styles.textColor;
+
+        const cover = document.createElement('div');
+        cover.className = 'history-cover';
+        cover.style.background = styles.bgColor;
+        cover.style.color = textColor;
+        cover.style.fontFamily = `'${styles.fontBody}', sans-serif`;
+
+        if (firstSlide) {
+            firstSlide.index = firstSlide.index || 0;
+            firstSlide.layout = firstSlide.layout || createInitialLayout(firstSlide);
+            const slideHtml = generateSlideHTML(firstSlide, item.template || 'sunset', false);
+
+            const container = document.createElement('div');
+            container.style.width = '100%';
+            container.style.height = '100%';
+            container.style.overflow = 'hidden';
+            container.style.position = 'relative';
+
+            const inner = document.createElement('div');
+            inner.className = 'slide-scale-wrapper';
+            inner.style.width = '900px';
+            inner.style.height = '506.25px';
+            inner.style.position = 'absolute';
+            inner.style.left = '50%';
+            inner.style.top = '50%';
+            inner.style.transform = 'translate(-50%, -50%) scale(1)';
+            inner.style.transformOrigin = 'center center';
+            inner.innerHTML = slideHtml;
+
+            container.appendChild(inner);
+            cover.appendChild(container);
+            return cover;
+        }
+
+        // fallback simple cover when no slide exists
+        const title = item.filename || 'Untitled Presentation';
+        const accent = '#94a3b8';
+
+        cover.innerHTML = `
+            <div class="history-cover-title" style="color:${styles.titleColor}; font-family:'${styles.fontTitle}', sans-serif;">${escapeHTML(title)}</div>
+            <div class="history-cover-line" style="background:${textColor};"></div>
+            <div class="history-cover-line short" style="background:${textColor};"></div>
+            <div class="history-cover-visual" style="background:${accent};"></div>
+        `;
+
+        return cover;
+    }
+
+    // Scale slide thumbnails to fill the history cover area while preserving aspect ratio
+    function adjustHistoryThumbnails() {
+        document.querySelectorAll('.history-cover').forEach(cover => {
+            const inner = cover.querySelector('.slide-scale-wrapper');
+            if (!inner) return;
+            // compute available size inside cover (accounting for padding)
+            const rect = cover.getBoundingClientRect();
+            const availableW = rect.width - 12; // small padding allowance
+            const availableH = rect.height - 12;
+            const scale = Math.min(availableW / 900, availableH / 506.25);
+            inner.style.transform = `translate(-50%, -50%) scale(${scale})`;
+        });
+    }
+
+    window.addEventListener('resize', () => {
+        // update history thumbnails on resize
+        adjustHistoryThumbnails();
+    });
+
+    function escapeHTML(value) {
+        const div = document.createElement('div');
+        div.textContent = value || '';
+        return div.innerHTML;
+    }
+
+    function getHistoryCover(item) {
+        const slides = Array.isArray(item.data) ? item.data : [];
+        // Prefer showing the actual first content slide as a thumbnail preview
+        const firstSlide = slides.find(s => s && s.type !== 'quiz') || slides[0] || null;
+        const styles = getTemplateStyles(item.template || 'sunset', 0);
+        const textColor = styles.textColor;
+
+        if (firstSlide) {
+            // ensure slide has an index and a layout for rendering
+            firstSlide.index = firstSlide.index || 0;
+            firstSlide.layout = firstSlide.layout || createInitialLayout(firstSlide);
+            const slideHtml = generateSlideHTML(firstSlide, item.template || 'sunset', false);
+
+            // embed the full slide HTML scaled down to act as a cover thumbnail
+            return `
+                <div class="history-cover" style="background:${styles.bgColor}; color:${textColor}; font-family:'${styles.fontBody}', sans-serif; padding:6px;">
+                    <div class="slide-scale-wrapper" style="transform:scale(0.22); width:900px; height:506.25px; transform-origin:top left;">
+                        ${slideHtml}
+                    </div>
+                </div>
+            `;
+        }
+
+        // Fallback to simple theme cover if no slide available
+        const title = item.filename || 'Untitled Presentation';
+        const palette = TEMPLATE_CONFIGS[item.template] || TEMPLATE_CONFIGS.sunset;
+        const accent = palette.titleColors?.[1] || styles.titleColor;
+
+        return `
+            <div class="history-cover" style="background:${styles.bgColor}; color:${textColor}; font-family:'${styles.fontBody}', sans-serif;">
+                <div class="history-cover-title" style="color:${styles.titleColor}; font-family:'${styles.fontTitle}', sans-serif;">${escapeHTML(title)}</div>
+                <div class="history-cover-line" style="background:${textColor};"></div>
+                <div class="history-cover-line short" style="background:${textColor};"></div>
+                <div class="history-cover-visual" style="background:${accent};"></div>
+            </div>
+        `;
+    }
+
+    function loadHistory(id) {
+        let history = JSON.parse(localStorage.getItem('lectura_history') || '[]');
+        const item = history.find(h => h.id === id);
+        if (item) {
+            slideDataList = Array.isArray(item.data) ? item.data : [];
+            slideDataList.forEach((slide, idx) => slide.index = idx);
+            currentTemplate = item.template || 'sunset';
+            selectTemplateCard(currentTemplate);
+            showPreview();
+        }
+    }
+</script>
+
+</body>
+</html>

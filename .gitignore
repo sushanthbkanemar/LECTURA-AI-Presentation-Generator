@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Virtual environment
+lectura_env/
+venv/
+.venv/
+
+# Uploaded PDFs
+uploads/*
+!uploads/.gitkeep
+
+# Generated files
+generated_ppts/
+output/
+output_ppt/
+outputs/
+
+# Environment files
+.env
+
+# OS files
+.DS_Store
+Thumbs.db

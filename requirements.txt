@@ -1,0 +1,12 @@
+flask
+spacy
+transformers
+torch
+pytesseract
+pdf2image
+scikit-learn
+networkx
+python-pptx
+keybert
+graphviz
+nltk
